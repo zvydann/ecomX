@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoleSync - Multi-Store Shoe Operations</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col overflow-hidden text-slate-800 animate-fadeIn">
+
+<header class="bg-white border-b border-slate-200 shrink-0 shadow-sm z-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:justify-between md:items-center py-4 md:h-20 gap-4">
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md shadow-indigo-200">
+                    <!-- Shoe SVG Icon -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight text-slate-900 flex items-center gap-2">
+                        SoleSync <span class="text-xs bg-indigo-100 text-indigo-800 font-semibold px-2 py-0.5 rounded-full">HQ v2.0 (32 Stores)</span>
+                    </h1>
+                    <p class="text-xs text-slate-500 font-medium">Continuous Global Shoe Workflow Pipeline</p>
+                </div>
+            </div>
+
+            <!-- Role Simulator Control -->
+            <div class="flex items-center space-x-2 self-start md:self-auto overflow-x-auto w-full md:w-auto pb-2 md:pb-0">
+                <div class="bg-slate-100 rounded-lg p-1 flex items-center space-x-1 border border-slate-200 shrink-0">
+                    <span class="text-[10px] text-slate-500 px-2 font-bold uppercase tracking-wider hidden lg:inline">Viewing As:</span>
+                    <button onclick="setRole('researcher')" id="btn-role-researcher" class="role-btn text-xs font-semibold px-2.5 py-1.5 rounded-md transition-all duration-150 bg-white text-slate-800 shadow-sm">
+                        🔍 Researcher
+                    </button>
+                    <button onclick="setRole('manager')" id="btn-role-manager" class="role-btn text-xs font-semibold px-2.5 py-1.5 rounded-md transition-all duration-150 text-slate-600 hover:text-slate-950">
+                        📦 Store Manager
+                    </button>
+                    <button onclick="setRole('auditor')" id="btn-role-auditor" class="role-btn text-xs font-semibold px-2.5 py-1.5 rounded-md transition-all duration-150 text-slate-600 hover:text-slate-950">
+                        ⚖️ Auditor (You)
+                    </button>
+                    <button onclick="setRole('media')" id="btn-role-media" class="role-btn text-xs font-semibold px-2.5 py-1.5 rounded-md transition-all duration-150 text-slate-600 hover:text-slate-950">
+                        📣 Marketer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<div class="bg-slate-100 border-b border-slate-200 py-3 px-4 shrink-0 shadow-inner">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <!-- Live Quick Filters -->
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+                <label for="global-filter-country" class="text-xs font-bold text-slate-500 uppercase tracking-wider">Region:</label>
+                <select id="global-filter-country" onchange="onCountryFilterChange()" class="bg-white border border-slate-200 text-xs font-semibold rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-xs">
+                    <option value="all">🌍 All Countries</option>
+                    <option value="UK">🇬🇧 United Kingdom</option>
+                    <option value="US">🇺🇸 United States</option>
+                    <option value="Spain">🇪🇸 Spain</option>
+                    <option value="Germany">🇩🇪 Germany</option>
+                    <option value="Italy">🇮🇹 Italy</option>
+                    <option value="Portugal">🇵🇹 Portugal</option>
+                    <option value="France">🇫🇷 France</option>
+                </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <label for="global-filter-store" class="text-xs font-bold text-slate-500 uppercase tracking-wider">Store:</label>
+                <select id="global-filter-store" onchange="onStoreFilterChange()" class="bg-white border border-slate-200 text-xs font-semibold rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none shadow-xs max-w-xs">
+                    <option value="all">🏪 All 32 Stores</option>
+                    <!-- Populated dynamically via JS -->
+                </select>
+            </div>
+        </div>
+
+        <!-- Global metrics preview -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-center md:text-left shrink-0">
+            <div class="bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
+                <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Total Researched</span>
+                <span id="stat-total-research" class="text-sm font-bold text-slate-800">0</span>
+            </div>
+            <div class="bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
+                <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Awaiting Listing / Fix</span>
+                <span id="stat-pending-listing" class="text-sm font-bold text-slate-800">0</span>
+            </div>
+            <div class="bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
+                <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider block">Awaiting Audit</span>
+                <span id="stat-pending-audit" class="text-sm font-bold text-slate-800">0</span>
+            </div>
+            <div class="bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
+                <span class="text-[9px] text-slate-400 font-bold uppercase tracking-wider block font-bold text-emerald-600">Active Ads Budget</span>
+                <span id="stat-total-budget" class="text-sm font-bold text-emerald-600">$0/day</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="bg-white border-b border-slate-200 shrink-0 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <nav class="flex space-x-6" aria-label="Tabs">
+            <button onclick="switchTab('research')" id="tab-research" class="tab-btn border-indigo-600 text-indigo-600 flex items-center gap-2 py-4 px-1 border-b-2 font-bold text-xs md:text-sm transition-all">
+                <span class="p-1 bg-indigo-50 rounded-md text-indigo-600 font-bold">1</span>
+                Product Research
+                <span id="badge-research-count" class="bg-slate-100 text-slate-600 text-[11px] px-2 py-0.5 rounded-full font-medium">0</span>
+            </button>
+            
+            <button onclick="switchTab('listing')" id="tab-listing" class="tab-btn border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 flex items-center gap-2 py-4 px-1 border-b-2 font-bold text-xs md:text-sm transition-all">
+                <span class="p-1 bg-slate-100 rounded-md text-slate-500 font-bold">2</span>
+                Product Listing & Audit
+                <span id="badge-listing-count" class="bg-amber-100 text-amber-800 text-[11px] px-2 py-0.5 rounded-full font-medium">0</span>
+            </button>
+            
+            <button onclick="switchTab('media')" id="tab-media" class="tab-btn border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 flex items-center gap-2 py-4 px-1 border-b-2 font-bold text-xs md:text-sm transition-all">
+                <span class="p-1 bg-slate-100 rounded-md text-slate-500 font-bold">3</span>
+                Media Buyer (Ads)
+                <span id="badge-media-count" class="bg-emerald-100 text-emerald-800 text-[11px] px-2 py-0.5 rounded-full font-medium">0</span>
+            </button>
+        </nav>
+    </div>
+</div>
+
+<main class="flex-1 overflow-y-auto p-4 md:p-6 max-w-7xl mx-auto w-full">
+    
+    <!-- Toast Notification Overlay -->
+    <div id="toast-container" class="fixed top-24 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==========================================
+         TAB 1: PRODUCT RESEARCH
+         ========================================== -->
+    <div id="panel-research" class="tab-panel space-y-6">
+        <div class="bg-gradient-to-r from-indigo-500 to-indigo-600 rounded-2xl p-5 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <h2 class="text-xl md:text-2xl font-bold tracking-tight">🔍 Product Research Pipeline</h2>
+                <p class="text-indigo-100 text-xs md:text-sm max-w-xl">
+                    Discover new sneakers, analyze margins, and target them for launch in one of our **32 websites** worldwide. Push approved models directly to store manager queues.
+                </p>
+            </div>
+            <button onclick="toggleResearchModal(true)" class="bg-white text-indigo-700 hover:bg-indigo-50 px-4 py-2.5 rounded-xl font-bold text-xs md:text-sm flex items-center gap-2 shadow-xs shrink-0 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                Add Researched Shoe
+            </button>
+        </div>
+
+        <!-- Research Table -->
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/50">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                    <span>Shoe Submissions Tracker</span>
+                    <span id="research-count-label" class="text-xs bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-md font-medium">All Stores</span>
+                </h3>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="search-research" oninput="filterResearchTable()" placeholder="Search name or brand..." class="bg-white border border-slate-200 text-xs rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none w-52 shadow-2xs">
+                    <button onclick="resetMockData()" class="text-slate-500 hover:text-slate-700 bg-white border border-slate-200 text-xs px-3 py-2 rounded-lg font-semibold shadow-2xs transition-all">
+                        Reset Data
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto custom-scroll">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px] uppercase font-bold tracking-wider">
+                            <th class="py-4 px-6">Shoe Brand & Name</th>
+                            <th class="py-4 px-4">Target Market Site</th>
+                            <th class="py-4 px-4">Category</th>
+                            <th class="py-4 px-4">Est. Cost</th>
+                            <th class="py-4 px-4">Est. Retail</th>
+                            <th class="py-4 px-4">Margin Profile</th>
+                            <th class="py-4 px-4">Researcher</th>
+                            <th class="py-4 px-4">Status</th>
+                            <th class="py-4 px-6 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="research-table-body" class="divide-y divide-slate-100 text-xs">
+                        <!-- Dynamic Injection -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         TAB 2: PRODUCT LISTING & AUDIT
+         ========================================== -->
+    <div id="panel-listing" class="tab-panel space-y-6 hidden">
+        <div class="bg-gradient-to-r from-amber-500 to-amber-600 rounded-2xl p-5 text-white shadow-md">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="space-y-1">
+                    <h2 class="text-xl md:text-2xl font-bold tracking-tight">📦 Store Listing & Quality Control Audit</h2>
+                    <p class="text-amber-50 text-xs md:text-sm max-w-xl">
+                        Store Managers list products on their country-specific Shopify store. You (as Auditor) review. If valid, send to Ads; if invalid, revert with comments for immediate fixes.
+                    </p>
+                </div>
+                <div class="bg-amber-700/30 border border-amber-400/20 p-3 rounded-xl text-xs space-y-1 max-w-xs">
+                    <p class="font-bold text-amber-100">Quality Check Guide:</p>
+                    <p class="text-amber-200">Confirm matching SKU and correct local domain currency pricing (e.g. £, $, €) before validating!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Listing Table -->
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/50">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                    <span>Store Upload & Audit Queue</span>
+                    <span id="listing-count-label" class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md font-medium">QC Pipeline</span>
+                </h3>
+                <div class="flex items-center gap-2">
+                    <select id="filter-audit-status" onchange="filterListingTable()" class="bg-white border border-slate-200 text-xs rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 focus:outline-none shadow-2xs">
+                        <option value="all">All Statuses</option>
+                        <option value="Awaiting Listing">Awaiting Store Listing</option>
+                        <option value="Pending Audit">Pending Auditor Check</option>
+                        <option value="Invalid">Invalid (Needs Fix)</option>
+                        <option value="Valid">Valid (Passed QC)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto custom-scroll">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px] uppercase font-bold tracking-wider">
+                            <th class="py-4 px-6">Core Product Info</th>
+                            <th class="py-4 px-4">Local Target Site</th>
+                            <th class="py-4 px-4">Local Store URL</th>
+                            <th class="py-4 px-4">Assigned SKU</th>
+                            <th class="py-4 px-4">Selling Price</th>
+                            <th class="py-4 px-4">Listing Agent</th>
+                            <th class="py-4 px-4">Audit Status</th>
+                            <th class="py-4 px-4 max-w-xs">Auditor Comments</th>
+                            <th class="py-4 px-6 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listing-table-body" class="divide-y divide-slate-100 text-xs">
+                        <!-- Dynamic Injection -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         TAB 3: MEDIA BUYER (ADS)
+         ========================================== -->
+    <div id="panel-media" class="tab-panel space-y-6 hidden">
+        <div class="bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-2xl p-5 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <h2 class="text-xl md:text-2xl font-bold tracking-tight">📣 Regional Marketing Campaign Launchpad</h2>
+                <p class="text-emerald-100 text-xs md:text-sm max-w-xl font-medium">
+                    Deploy hyper-localized TikTok, Meta, and Google ad campaigns with precise currencies matching each store’s country parameters.
+                </p>
+            </div>
+            <div class="bg-emerald-700/30 px-4 py-2.5 rounded-xl border border-emerald-400/20 text-center md:text-right shrink-0">
+                <span class="text-[9px] text-emerald-100 font-bold block uppercase tracking-wide">Filter-specific Active Ad Budget</span>
+                <span id="stat-selected-budget" class="text-lg font-black">$0.00 / day</span>
+            </div>
+        </div>
+
+        <!-- Media Table -->
+        <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+            <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/50">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2">
+                    <span>Ad Campaign Deployment</span>
+                    <span id="media-count-label" class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md font-medium font-semibold">Ready to Launch</span>
+                </h3>
+            </div>
+
+            <div class="overflow-x-auto custom-scroll">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 border-b border-slate-200 text-[11px] uppercase font-bold tracking-wider">
+                            <th class="py-4 px-6">Approved Shoe</th>
+                            <th class="py-4 px-4">Assigned Store</th>
+                            <th class="py-4 px-4">Campaign Code</th>
+                            <th class="py-4 px-4">Channels</th>
+                            <th class="py-4 px-4">Local Daily Budget</th>
+                            <th class="py-4 px-4">Creative Theme & Copy Hook</th>
+                            <th class="py-4 px-4">Status</th>
+                            <th class="py-4 px-6 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="media-table-body" class="divide-y divide-slate-100 text-xs">
+                        <!-- Dynamic Injection -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- =========================================================================
+     MODALS SECTION
+     ========================================================================= -->
+
+<div id="modal-research" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden border border-slate-100 transform transition-all duration-200 max-h-[90vh] flex flex-col">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-indigo-50/50 shrink-0">
+            <h3 class="font-bold text-slate-900 flex items-center gap-2 text-base">
+                <span class="text-indigo-600">🔍</span> Add Researched Shoe
+            </h3>
+            <button onclick="toggleResearchModal(false)" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <form id="form-research" onsubmit="handleResearchSubmit(event)" class="p-6 space-y-4 overflow-y-auto custom-scroll flex-1">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="col-span-2">
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Shoe Brand & Name *</label>
+                    <input type="text" id="input-shoe-name" required placeholder="e.g. New Balance 550 'Metallic Silver'" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Brand *</label>
+                    <select id="input-shoe-brand" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50">
+                        <option value="Nike">Nike</option>
+                        <option value="Adidas">Adidas</option>
+                        <option value="New Balance">New Balance</option>
+                        <option value="Jordan">Jordan</option>
+                        <option value="Asics">Asics</option>
+                        <option value="Puma">Puma</option>
+                        <option value="Other">Other Brand</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Category *</label>
+                    <select id="input-shoe-category" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50">
+                        <option value="Retro Sneaker">Retro Sneaker</option>
+                        <option value="Running / Performance">Running / Performance</option>
+                        <option value="Basketball">Basketball</option>
+                        <option value="Lifestyle Sneaker">Lifestyle Sneaker</option>
+                        <option value="Limited Edition">Limited Edition</option>
+                    </select>
+                </div>
+
+                <!-- NEW: Target Country selection -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Target Country *</label>
+                    <select id="input-shoe-country" required onchange="populateModalStores()" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50">
+                        <option value="UK">United Kingdom 🇬🇧</option>
+                        <option value="US">United States 🇺🇸</option>
+                        <option value="Spain">Spain 🇪🇸</option>
+                        <option value="Germany">Germany 🇩🇪</option>
+                        <option value="Italy">Italy 🇮🇹</option>
+                        <option value="Portugal">Portugal 🇵🇹</option>
+                        <option value="France">France 🇫🇷</option>
+                    </select>
+                </div>
+
+                <!-- NEW: Dynamic Store selection from 32 options -->
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Target Local Store *</label>
+                    <select id="input-shoe-store" required class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50">
+                        <!-- Populated dynamically based on Target Country selection -->
+                    </select>
+                </div>
+
+                <div class="col-span-2">
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Research Source URL *</label>
+                    <input type="url" id="input-shoe-url" required placeholder="https://www.nike.com/sneaker-link..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Target Cost ($ USD) *</label>
+                    <input type="number" id="input-shoe-cost" required step="0.01" min="1" placeholder="70.00" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Target Retail ($ USD) *</label>
+                    <input type="number" id="input-shoe-retail" required step="0.01" min="1" placeholder="120.00" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+                </div>
+                <div class="col-span-2">
+                    <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Lead Researcher Name *</label>
+                    <input type="text" id="input-shoe-researcher" required placeholder="Name or alias" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100 shrink-0">
+                <button type="button" onclick="toggleResearchModal(false)" class="text-xs font-semibold px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-all">Cancel</button>
+                <button type="submit" class="bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold px-5 py-2.5 rounded-xl shadow-md transition-all">Save Submission</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-list-details" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-100 transform transition-all duration-200 max-h-[90vh] flex flex-col">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-amber-50/50 shrink-0">
+            <h3 class="font-bold text-slate-900 flex items-center gap-2 text-base">
+                <span class="text-amber-600">📦</span> Submit Store Listing Details
+            </h3>
+            <button onclick="toggleListingModal(false)" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <form id="form-listing-details" onsubmit="handleListingSubmit(event)" class="p-6 space-y-4 overflow-y-auto custom-scroll flex-1">
+            <input type="hidden" id="listing-target-id">
+            
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1">
+                <p class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Product Target Platform Assignment</p>
+                <p id="listing-shoe-name" class="font-bold text-slate-900 text-sm">Brand Shoe Name</p>
+                <div class="flex items-center gap-2 mt-1">
+                    <span id="listing-country-badge" class="px-2 py-0.5 rounded text-[10px] font-bold">US 🇺🇸</span>
+                    <span id="listing-store-badge" class="text-xs text-slate-500 font-semibold">Store name</span>
+                </div>
+                <p id="listing-est-margins" class="text-[11px] text-slate-500">Estimations: Cost: $-- / Retail: $--</p>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Shopify Store URL *</label>
+                <!-- Dynamic Helper Domain text injected below -->
+                <p id="listing-domain-guide" class="text-[10px] text-indigo-600 font-medium mb-1">e.g. https://www.solesync.co.uk/products/</p>
+                <input type="url" id="input-listing-url" required placeholder="https://store-domain/products/shoe-slug" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Assigned Shopify/Store SKU *</label>
+                <input type="text" id="input-listing-sku" required placeholder="e.g. NK-DUNK-US-03" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+            </div>
+
+            <div>
+                <label id="label-selling-price" class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Actual Launch Selling Price *</label>
+                <input type="number" id="input-listing-price" required step="0.01" min="1" placeholder="119.99" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Listing Agent/Handler Name *</label>
+                <input type="text" id="input-listing-agent" required placeholder="Your Name" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100 shrink-0">
+                <button type="button" onclick="toggleListingModal(false)" class="text-xs font-semibold px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-all">Cancel</button>
+                <button type="submit" class="bg-amber-600 text-white hover:bg-amber-700 text-xs font-bold px-5 py-2.5 rounded-xl shadow-md transition-all">Submit for Auditor Check</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-audit-action" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-100 transform transition-all duration-200">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-purple-50/50">
+            <h3 class="font-bold text-slate-900 flex items-center gap-2 text-base">
+                <span class="text-purple-600">⚖️</span> Quality Audit Decision
+            </h3>
+            <button onclick="toggleAuditModal(false)" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <form id="form-audit" onsubmit="handleAuditSubmit(event)" class="p-6 space-y-4">
+            <input type="hidden" id="audit-target-id">
+            
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+                <p class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Submitting Review For:</p>
+                <p id="audit-shoe-title" class="font-bold text-slate-900 text-sm">Product Title</p>
+                <div class="grid grid-cols-2 gap-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
+                    <div><span class="font-semibold text-slate-400">Store:</span> <span id="audit-shoe-store" class="font-semibold text-slate-800">Store Name</span></div>
+                    <div><span class="font-semibold text-slate-400 font-mono">SKU:</span> <span id="audit-shoe-sku" class="font-semibold text-slate-800">SKU</span></div>
+                    <div><span class="font-semibold text-slate-400">Price Point:</span> <span id="audit-shoe-price" class="font-semibold text-slate-800">$0.00</span></div>
+                    <div><span class="font-semibold text-slate-400">Agent:</span> <span id="audit-shoe-agent" class="font-semibold text-slate-800">Agent</span></div>
+                    <div class="col-span-2"><span class="font-semibold text-slate-400">Link:</span> <a id="audit-shoe-link" href="#" target="_blank" class="text-indigo-600 hover:underline font-semibold">View Live Shop Listing ↗</a></div>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-2">Audit Status Result *</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="flex items-center gap-2 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-all select-none">
+                        <input type="radio" name="audit-decision" value="Valid" required class="text-emerald-600 focus:ring-emerald-500">
+                        <div class="text-left">
+                            <span class="text-sm font-bold text-emerald-700 block">Valid ✅</span>
+                            <span class="text-[9px] text-slate-500">Listed correctly, push to Marketers</span>
+                        </div>
+                    </label>
+                    
+                    <label class="flex items-center gap-2 p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-all select-none">
+                        <input type="radio" name="audit-decision" value="Invalid" required class="text-red-600 focus:ring-red-500">
+                        <div class="text-left">
+                            <span class="text-sm font-bold text-red-700 block">Invalid ❌</span>
+                            <span class="text-[9px] text-slate-500">Fails audit, flag for correction</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Auditor Feedback / Corrections Requested</label>
+                <textarea id="input-audit-comment" rows="3" placeholder="Explain the error (e.g. wrong size guide, wrong currency symbol) if invalid..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-purple-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100">
+                <button type="button" onclick="toggleAuditModal(false)" class="text-xs font-semibold px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-all">Cancel</button>
+                <button type="submit" class="bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold px-5 py-2.5 rounded-xl shadow-md transition-all">Submit Audit Decision</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="modal-ad-launch" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 hidden p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-100 transform transition-all duration-200">
+        <div class="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-emerald-50/50">
+            <h3 class="font-bold text-slate-900 flex items-center gap-2 text-base">
+                <span class="text-emerald-600">📣</span> Configure Ad Campaign
+            </h3>
+            <button onclick="toggleAdModal(false)" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <form id="form-ad-launch" onsubmit="handleAdSubmit(event)" class="p-6 space-y-4">
+            <input type="hidden" id="ad-target-id">
+            
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <p class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Approved Shoe Target Site</p>
+                <p id="ad-shoe-name" class="font-bold text-slate-900 text-sm mt-0.5">Shoe Brand Name</p>
+                <p id="ad-shoe-store" class="text-xs text-slate-500 font-semibold mt-1">United Kingdom - London Prime</p>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Campaign Name / Identifier Code *</label>
+                <input type="text" id="input-ad-campaign" required placeholder="e.g. DE_BERLIN_TIKTOK_CONVERSIONS" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Target Platforms *</label>
+                <div class="grid grid-cols-2 gap-2" id="ad-platforms-container">
+                    <label class="flex items-center gap-2 p-2 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" name="platform" value="TikTok" class="rounded text-emerald-600 focus:ring-emerald-500">
+                        <span class="text-xs font-semibold">TikTok Ads 🤳</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" name="platform" value="Facebook" class="rounded text-emerald-600 focus:ring-emerald-500">
+                        <span class="text-xs font-semibold">Meta (FB/IG) 🟦</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" name="platform" value="Google" class="rounded text-emerald-600 focus:ring-emerald-500">
+                        <span class="text-xs font-semibold">Google Search 🔍</span>
+                    </label>
+                    <label class="flex items-center gap-2 p-2 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer">
+                        <input type="checkbox" name="platform" value="Pinterest" class="rounded text-emerald-600 focus:ring-emerald-500">
+                        <span class="text-xs font-semibold">Pinterest 📌</span>
+                    </label>
+                </div>
+            </div>
+
+            <div>
+                <label id="label-daily-budget" class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Daily Budget *</label>
+                <input type="number" id="input-ad-budget" required step="1" min="5" placeholder="50" class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all">
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">Localized Creative Hook Copy *</label>
+                <textarea id="input-ad-copy" required rows="2" placeholder="Write copy specific to the country's language..." class="w-full border border-slate-200 rounded-xl px-3.5 py-2 text-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-slate-50/50 hover:bg-slate-50 transition-all"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-4 border-t border-slate-100">
+                <button type="button" onclick="toggleAdModal(false)" class="text-xs font-semibold px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 transition-all">Cancel</button>
+                <button type="submit" class="bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold px-5 py-2.5 rounded-xl shadow-md transition-all">Launch Live Campaign</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- =========================================================================
+     JAVASCRIPT WORKFLOW ENGINE
+     ========================================================================= -->
+
+<script>
+    // Complete database of 32 stores distributed dynamically across your 7 regions with local currencies & base domains
+    const storeDirectory = {
+        "UK": {
+            currency: "£",
+            currencyCode: "GBP",
+            domain: "https://www.solesync.co.uk",
+            flag: "🇬🇧",
+            stores: [
+                { id: "uk-london", name: "London Prime Site" },
+                { id: "uk-manchester", name: "Manchester Streetwear" },
+                { id: "uk-birmingham", name: "Birmingham Midlands Hub" },
+                { id: "uk-glasgow", name: "Glasgow Northern Drops" },
+                { id: "uk-outlet", name: "UK National Outlet" }
+            ]
+        },
+        "US": {
+            currency: "$",
+            currencyCode: "USD",
+            domain: "https://www.solesync.com",
+            flag: "🇺🇸",
+            stores: [
+                { id: "us-east", name: "East Coast Hub (NY)" },
+                { id: "us-west", name: "West Coast Elite (LA)" },
+                { id: "us-south", name: "Miami Sun Drops" },
+                { id: "us-midwest", name: "Chicago Street Style" },
+                { id: "us-northwest", name: "Seattle Performance" },
+                { id: "us-texas", name: "Texas Lone Star Retail" },
+                { id: "us-metro", name: "Boston Athletics" },
+                { id: "us-outlet", name: "US National Outlet" }
+            ]
+        },
+        "Spain": {
+            currency: "€",
+            currencyCode: "EUR",
+            domain: "https://www.solesync.es",
+            flag: "🇪🇸",
+            stores: [
+                { id: "es-madrid", name: "Madrid Capital Boutique" },
+                { id: "es-barcelona", name: "Barcelona Urban Steps" },
+                { id: "es-valencia", name: "Valencia Coast Drops" },
+                { id: "es-outlet", name: "Spain Outlet Direct" }
+            ]
+        },
+        "Germany": {
+            currency: "€",
+            currencyCode: "EUR",
+            domain: "https://www.solesync.de",
+            flag: "🇩🇪",
+            stores: [
+                { id: "de-berlin", name: "Berlin Underground Sneaks" },
+                { id: "de-munich", name: "Munich Premium Performance" },
+                { id: "de-frankfurt", name: "Frankfurt Hub" },
+                { id: "de-hamburg", name: "Hamburg Urban Harbor" },
+                { id: "de-outlet", name: "Germany Outlet Center" }
+            ]
+        },
+        "Italy": {
+            currency: "€",
+            currencyCode: "EUR",
+            domain: "https://www.solesync.it",
+            flag: "🇮🇹",
+            stores: [
+                { id: "it-milan", name: "Milano Fashion Drops" },
+                { id: "it-rome", name: "Roma Classic Line" },
+                { id: "it-naples", name: "Napoli Streetwear" },
+                { id: "it-outlet", name: "Italy Runway Outlet" }
+            ]
+        },
+        "Portugal": {
+            currency: "€",
+            currencyCode: "EUR",
+            domain: "https://www.solesync.pt",
+            flag: "🇵🇹",
+            stores: [
+                { id: "pt-lisbon", name: "Lisboa Atlantic Drops" },
+                { id: "pt-porto", name: "Porto Retro Sneakers" },
+                { id: "pt-algarve", name: "Algarve Beach Footwear" }
+            ]
+        },
+        "France": {
+            currency: "€",
+            currencyCode: "EUR",
+            domain: "https://www.solesync.fr",
+            flag: "🇫🇷",
+            stores: [
+                { id: "fr-paris", name: "Paris Champs-Élysées Luxury" },
+                { id: "fr-lyon", name: "Lyon Urban Edge" },
+                { id: "fr-marseille", name: "Marseille Port Drops" }
+            ]
+        }
+    };
+
+    let appState = {
+        currentRole: 'researcher', 
+        currentTab: 'research', 
+        filterCountry: 'all',
+        filterStore: 'all',
+        shoes: []
+    };
+
+    // Prepopulate system with rich demonstrative data showcasing various stores & countries
+    const mockInitialData = [
+        {
+            id: 'sole-1',
+            shoeName: 'Nike Zoom Fly 5 "Orange Streak"',
+            brand: 'Nike',
+            category: 'Running / Performance',
+            country: 'US',
+            storeId: 'us-west', // LA West Coast Elite
+            url: 'https://www.nike.com/running/zoom-fly-5',
+            targetCost: 85.00,
+            targetRetail: 160.00,
+            researcher: 'Nolan Jordan',
+            listingReady: true, 
+            storeUrl: 'https://www.solesync.com/products/zoom-fly-5-orange',
+            sku: 'NK-ZM-FLY5-LA',
+            actualPrice: 159.99,
+            listingAgent: 'Sarah Jenkins',
+            auditStatus: 'Valid', 
+            auditComments: 'Excellent work. Photos are crystal clear. Localized prices look good!',
+            campaignName: 'US_LA_TIKTOK_ZOOM',
+            platforms: ['TikTok', 'Facebook'],
+            dailyBudget: 150,
+            adCopy: 'Shave minutes off your best lap. Built for performance, loved for comfort.',
+            campaignActive: true
+        },
+        {
+            id: 'sole-2',
+            shoeName: 'New Balance 550 White Green',
+            brand: 'New Balance',
+            category: 'Retro Sneaker',
+            country: 'UK',
+            storeId: 'uk-london', // London Prime Site
+            url: 'https://www.newbalance.com/550-white-green',
+            targetCost: 60.00,
+            targetRetail: 120.00,
+            researcher: 'Elena Vance',
+            listingReady: true,
+            storeUrl: 'https://www.solesync.co.uk/products/nb-550-white-green',
+            sku: 'NB-550-LDN-01',
+            actualPrice: 110.00,
+            listingAgent: 'Sarah Jenkins',
+            auditStatus: 'Pending Audit', // Auditor must check this!
+            auditComments: '',
+            campaignName: '',
+            platforms: [],
+            dailyBudget: 0,
+            adCopy: '',
+            campaignActive: false
+        },
+        {
+            id: 'sole-3',
+            shoeName: 'Adidas Samba Classic Black White',
+            brand: 'Adidas',
+            category: 'Retro Sneaker',
+            country: 'Spain',
+            storeId: 'es-madrid', // Madrid Capital Boutique
+            url: 'https://www.adidas.com/samba-classic-black',
+            targetCost: 45.00,
+            targetRetail: 90.00,
+            researcher: 'Nolan Jordan',
+            listingReady: true,
+            storeUrl: 'https://www.solesync.es/products/adidas-samba-black',
+            sku: 'AD-SAMB-ES-99',
+            actualPrice: 89.99,
+            listingAgent: 'Antonio Silva',
+            auditStatus: 'Invalid', // Rejected by Auditor
+            auditComments: 'The description listed in Spanish contained typos. Please fix to match the local Madrid catalogue!',
+            campaignName: '',
+            platforms: [],
+            dailyBudget: 0,
+            adCopy: '',
+            campaignActive: false
+        },
+        {
+            id: 'sole-4',
+            shoeName: 'Asics Gel-Kayano 14 "Metallic Silver"',
+            brand: 'Asics',
+            category: 'Running / Performance',
+            country: 'Germany',
+            storeId: 'de-berlin', // Berlin Underground Sneaks
+            url: 'https://www.asics.com/gel-kayano-14-silver',
+            targetCost: 90.00,
+            targetRetail: 180.00,
+            researcher: 'Alex Mercer',
+            listingReady: false, 
+            storeUrl: '',
+            sku: '',
+            actualPrice: 0,
+            listingAgent: '',
+            auditStatus: 'Awaiting Listing',
+            auditComments: '',
+            campaignName: '',
+            platforms: [],
+            dailyBudget: 0,
+            adCopy: '',
+            campaignActive: false
+        },
+        {
+            id: 'sole-5',
+            shoeName: 'Jordan 1 Retro High OG "Heritage"',
+            brand: 'Jordan',
+            category: 'Basketball',
+            country: 'France',
+            storeId: 'fr-paris', // Paris Champs-Élysées
+            url: 'https://www.nike.com/jordan-high-heritage',
+            targetCost: 110.00,
+            targetRetail: 210.00,
+            researcher: 'Jean Dupont',
+            listingReady: true,
+            storeUrl: 'https://www.solesync.fr/products/jordan-heritage-paris',
+            sku: 'JD1-HERI-PARIS',
+            actualPrice: 200.00,
+            listingAgent: 'Chloe Lemaire',
+            auditStatus: 'Valid',
+            auditComments: 'French translation is beautiful. Verified launch prices.',
+            campaignName: 'FR_PARIS_META_JORDAN',
+            platforms: ['Facebook', 'Google'],
+            dailyBudget: 220,
+            adCopy: 'Le classique revisité pour Paris. Expédition ultra rapide en France.',
+            campaignActive: true
+        }
+    ];
+
+    function initializeApp() {
+        const stored = localStorage.getItem('sole_sync_db_v2');
+        if (stored) {
+            try {
+                appState.shoes = JSON.parse(stored);
+            } catch (e) {
+                appState.shoes = [...mockInitialData];
+            }
+        } else {
+            appState.shoes = [...mockInitialData];
+        }
+        
+        populateGlobalStoreDropdown();
+        populateModalStores();
+        renderApp();
+    }
+
+    // Populate the main header store dropdown based on selected country
+    function populateGlobalStoreDropdown() {
+        const countrySelect = document.getElementById('global-filter-country');
+        const storeSelect = document.getElementById('global-filter-store');
+        const selectedCountry = countrySelect.value;
+        
+        storeSelect.innerHTML = '<option value="all">🏪 All Stores</option>';
+        
+        if (selectedCountry === 'all') {
+            // Loop and add all 32 stores
+            Object.keys(storeDirectory).forEach(countryCode => {
+                const info = storeDirectory[countryCode];
+                info.stores.forEach(st => {
+                    const opt = document.createElement('option');
+                    opt.value = st.id;
+                    opt.innerText = `${info.flag} ${countryCode} - ${st.name}`;
+                    storeSelect.appendChild(opt);
+                });
+            });
+        } else {
+            // Add only selected country's stores
+            const info = storeDirectory[selectedCountry];
+            info.stores.forEach(st => {
+                const opt = document.createElement('option');
+                opt.value = st.id;
+                opt.innerText = `${info.flag} ${st.name}`;
+                storeSelect.appendChild(opt);
+            });
+        }
+        appState.filterStore = 'all';
+    }
+
+    // Populate the dropdown inside the "Add Researched Shoe" modal dynamically
+    function populateModalStores() {
+        const modalCountry = document.getElementById('input-shoe-country').value;
+        const modalStoreSelect = document.getElementById('input-shoe-store');
+        
+        modalStoreSelect.innerHTML = '';
+        if (storeDirectory[modalCountry]) {
+            storeDirectory[modalCountry].stores.forEach(st => {
+                const opt = document.createElement('option');
+                opt.value = st.id;
+                opt.innerText = st.name;
+                modalStoreSelect.appendChild(opt);
+            });
+        }
+    }
+
+    function onCountryFilterChange() {
+        appState.filterCountry = document.getElementById('global-filter-country').value;
+        populateGlobalStoreDropdown();
+        renderApp();
+    }
+
+    function onStoreFilterChange() {
+        appState.filterStore = document.getElementById('global-filter-store').value;
+        renderApp();
+    }
+
+    function saveToLocalStorage() {
+        localStorage.setItem('sole_sync_db_v2', JSON.stringify(appState.shoes));
+        renderApp();
+    }
+
+    function resetMockData() {
+        appState.shoes = [...mockInitialData];
+        saveToLocalStorage();
+        showToast('Database reset to demonstration multi-store setup', 'info');
+    }
+
+    function showToast(message, type = 'success') {
+        const colors = {
+            success: 'bg-emerald-50 border-emerald-200 text-emerald-800 shadow-emerald-100',
+            info: 'bg-indigo-50 border-indigo-200 text-indigo-800 shadow-indigo-100',
+            warning: 'bg-amber-50 border-amber-200 text-amber-800 shadow-amber-100',
+            error: 'bg-red-50 border-red-200 text-red-800 shadow-red-100'
+        };
+
+        const icons = {
+            success: '✅',
+            info: '💡',
+            warning: '⚠️',
+            error: '❌'
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `flex items-center space-x-3 p-4 rounded-xl border shadow-lg max-w-sm pointer-events-auto transition-all duration-300 transform translate-x-12 opacity-0 ${colors[type]}`;
+        toast.innerHTML = `
+            <span class="text-lg">${icons[type]}</span>
+            <div class="flex-1 text-xs font-semibold">${message}</div>
+        `;
+        
+        const container = document.getElementById('toast-container');
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.classList.remove('translate-x-12', 'opacity-0');
+        }, 10);
+
+        setTimeout(() => {
+            toast.classList.add('translate-x-12', 'opacity-0');
+            setTimeout(() => {
+                toast.remove();
+            }, 300);
+        }, 4000);
+    }
+
+    function switchTab(tabId) {
+        appState.currentTab = tabId;
+        
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('border-indigo-600', 'text-indigo-600', 'border-amber-500', 'text-amber-500', 'border-emerald-500', 'text-emerald-500');
+            btn.classList.add('border-transparent', 'text-slate-500');
+        });
+
+        const activeBtn = document.getElementById(`tab-${tabId}`);
+        if (tabId === 'research') activeBtn.classList.add('border-indigo-600', 'text-indigo-600');
+        else if (tabId === 'listing') activeBtn.classList.add('border-amber-500', 'text-amber-500');
+        else if (tabId === 'media') activeBtn.classList.add('border-emerald-500', 'text-emerald-500');
+
+        document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+        document.getElementById(`panel-${tabId}`).classList.remove('hidden');
+    }
+
+    function setRole(roleId) {
+        appState.currentRole = roleId;
+        
+        document.querySelectorAll('.role-btn').forEach(btn => {
+            btn.classList.remove('bg-white', 'text-slate-800', 'shadow-sm');
+            btn.classList.add('text-slate-600', 'hover:text-slate-950');
+        });
+
+        const activeBtn = document.getElementById(`btn-role-${roleId}`);
+        activeBtn.classList.remove('text-slate-600', 'hover:text-slate-950');
+        activeBtn.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
+
+        showToast(`Role switched to ${roleId.toUpperCase()}`, 'info');
+        renderApp();
+    }
+
+    // Helper: Find store metadata
+    function getStoreDetails(storeId, countryCode) {
+        if (!countryCode || !storeDirectory[countryCode]) return { name: "Unknown", currency: "$", flag: "🏳️", domain: "solesync.com" };
+        const match = storeDirectory[countryCode].stores.find(s => s.id === storeId);
+        return {
+            name: match ? match.name : "Unassigned Store",
+            currency: storeDirectory[countryCode].currency,
+            currencyCode: storeDirectory[countryCode].currencyCode,
+            flag: storeDirectory[countryCode].flag,
+            domain: storeDirectory[countryCode].domain
+        };
+    }
+
+    function renderApp() {
+        updateStatistics();
+        renderResearchTable();
+        renderListingTable();
+        renderMediaTable();
+    }
+
+    function updateStatistics() {
+        // Filter based on currently active Country and Store
+        const filteredShoes = appState.shoes.filter(s => {
+            const countryMatch = appState.filterCountry === 'all' || s.country === appState.filterCountry;
+            const storeMatch = appState.filterStore === 'all' || s.storeId === appState.filterStore;
+            return countryMatch && storeMatch;
+        });
+
+        const totalResearch = filteredShoes.length;
+        const pendingListing = filteredShoes.filter(s => !s.listingReady || s.auditStatus === 'Invalid').length;
+        const pendingAudit = filteredShoes.filter(s => s.listingReady && s.auditStatus === 'Pending Audit').length;
+        
+        // Budgets in dynamic filter context
+        let localSelectedBudget = 0;
+        filteredShoes.forEach(s => {
+            if (s.campaignActive) localSelectedBudget += Number(s.dailyBudget || 0);
+        });
+
+        document.getElementById('stat-total-research').innerText = totalResearch;
+        document.getElementById('stat-pending-listing').innerText = pendingListing;
+        document.getElementById('stat-pending-audit').innerText = pendingAudit;
+        document.getElementById('stat-total-budget').innerText = `$${localSelectedBudget.toLocaleString()} / day`;
+        document.getElementById('stat-selected-budget').innerText = `$${localSelectedBudget.toLocaleString()} / day`;
+
+        // Update counts on badges
+        document.getElementById('badge-research-count').innerText = appState.shoes.length;
+        
+        const overallPendingListings = appState.shoes.filter(s => s.auditStatus === 'Awaiting Listing' || s.auditStatus === 'Pending Audit' || s.auditStatus === 'Invalid').length;
+        document.getElementById('badge-listing-count').innerText = overallPendingListings;
+
+        const overallMediaCount = appState.shoes.filter(s => s.auditStatus === 'Valid').length;
+        document.getElementById('badge-media-count').innerText = overallMediaCount;
+
+        // Visual labels updating with current filters
+        const filterLabel = appState.filterStore !== 'all' ? `Store: ${appState.filterStore.toUpperCase()}` : (appState.filterCountry !== 'all' ? `Country: ${appState.filterCountry}` : 'All 32 Stores');
+        document.getElementById('research-count-label').innerText = filterLabel;
+        document.getElementById('listing-count-label').innerText = filterLabel;
+        document.getElementById('media-count-label').innerText = filterLabel;
+    }
+
+
+    /* =========================================================================
+       TAB 1 LOGIC: PRODUCT RESEARCH
+       ========================================================================= */
+    function renderResearchTable() {
+        const body = document.getElementById('research-table-body');
+        body.innerHTML = '';
+        const searchVal = document.getElementById('search-research').value.toLowerCase();
+
+        const filtered = appState.shoes.filter(shoe => {
+            const countryMatch = appState.filterCountry === 'all' || shoe.country === appState.filterCountry;
+            const storeMatch = appState.filterStore === 'all' || shoe.storeId === appState.filterStore;
+            const textMatch = shoe.shoeName.toLowerCase().includes(searchVal) || shoe.brand.toLowerCase().includes(searchVal);
+            return countryMatch && storeMatch && textMatch;
+        });
+
+        if (filtered.length === 0) {
+            body.innerHTML = `
+                <tr>
+                    <td colspan="9" class="py-12 text-center text-slate-400 font-medium">
+                        No shoe submissions found in current filter. Add a new shoe below!
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        filtered.forEach(shoe => {
+            const margin = shoe.targetRetail - shoe.targetCost;
+            const marginPercent = ((margin / shoe.targetRetail) * 100).toFixed(0);
+            const storeMeta = getStoreDetails(shoe.storeId, shoe.country);
+
+            let statusBadge = '';
+            if (shoe.listingReady) {
+                statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span class="w-1 h-1 rounded-full bg-indigo-500"></span> Store Queue
+                </span>`;
+            } else {
+                statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span class="w-1 h-1 rounded-full bg-amber-500"></span> In Research
+                </span>`;
+            }
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50 transition-all';
+            tr.innerHTML = `
+                <td class="py-4 px-6 font-medium">
+                    <div class="flex flex-col">
+                        <a href="${shoe.url}" target="_blank" class="font-bold text-slate-900 hover:text-indigo-600 transition-colors flex items-center gap-1.5 group">
+                            <span>${shoe.shoeName}</span>
+                            <svg class="w-3 h-3 text-slate-400 group-hover:text-indigo-500 transition-colors inline-block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                            </svg>
+                        </a>
+                        <div class="text-[11px] text-slate-400 mt-1 font-medium flex items-center gap-1.5">
+                            <span>Brand: <span class="text-slate-600 font-semibold">${shoe.brand}</span></span>
+                            <span class="text-slate-300">•</span>
+                            <a href="${shoe.url}" target="_blank" class="text-indigo-500 hover:underline hover:text-indigo-700">Source Link ↗</a>
+                        </div>
+                    </div>
+                </td>
+                <td class="py-4 px-4 font-semibold text-slate-700">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-sm">${storeMeta.flag}</span>
+                        <div class="flex flex-col leading-tight">
+                            <span class="font-bold text-slate-800 text-[11px]">${shoe.country} Region</span>
+                            <span class="text-[10px] text-slate-400 font-medium">${storeMeta.name}</span>
+                        </div>
+                    </div>
+                </td>
+                <td class="py-4 px-4 font-semibold text-slate-600 text-[11px]">${shoe.category}</td>
+                <td class="py-4 px-4 font-bold text-slate-700">$${shoe.targetCost.toFixed(2)}</td>
+                <td class="py-4 px-4 font-bold text-slate-700">$${shoe.targetRetail.toFixed(2)}</td>
+                <td class="py-4 px-4">
+                    <div class="font-bold text-emerald-600">+$${margin.toFixed(2)}</div>
+                    <div class="text-[9px] text-slate-400 font-bold">${marginPercent}% Est. Margin</div>
+                </td>
+                <td class="py-4 px-4 text-slate-600 font-semibold">${shoe.researcher}</td>
+                <td class="py-4 px-4">${statusBadge}</td>
+                <td class="py-4 px-6 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-2">
+                        ${!shoe.listingReady ? `
+                            <button onclick="approveForListing('${shoe.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg shadow-xs transition-all flex items-center gap-1">
+                                Push to Store 🚀
+                            </button>
+                        ` : `
+                            <span class="text-slate-400 font-bold italic flex items-center gap-1">
+                                Pushed ✓
+                            </span>
+                        `}
+                        <button onclick="deleteProduct('${shoe.id}')" class="text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-all" title="Delete Listing">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </div>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+    }
+
+    function toggleResearchModal(show) {
+        document.getElementById('modal-research').classList.toggle('hidden', !show);
+        if (show) populateModalStores();
+    }
+
+    function handleResearchSubmit(e) {
+        e.preventDefault();
+        const selectedCountry = document.getElementById('input-shoe-country').value;
+        const selectedStore = document.getElementById('input-shoe-store').value;
+
+        const newShoe = {
+            id: 'sole-' + Date.now(),
+            shoeName: document.getElementById('input-shoe-name').value,
+            brand: document.getElementById('input-shoe-brand').value,
+            category: document.getElementById('input-shoe-category').value,
+            country: selectedCountry,
+            storeId: selectedStore,
+            url: document.getElementById('input-shoe-url').value,
+            targetCost: parseFloat(document.getElementById('input-shoe-cost').value),
+            targetRetail: parseFloat(document.getElementById('input-shoe-retail').value),
+            researcher: document.getElementById('input-shoe-researcher').value,
+            
+            listingReady: false,
+            storeUrl: '',
+            sku: '',
+            actualPrice: 0,
+            listingAgent: '',
+            auditStatus: 'Awaiting Listing',
+            auditComments: '',
+            campaignName: '',
+            platforms: [],
+            dailyBudget: 0,
+            adCopy: '',
+            campaignActive: false
+        };
+
+        appState.shoes.push(newShoe);
+        saveToLocalStorage();
+        toggleResearchModal(false);
+        document.getElementById('form-research').reset();
+        showToast(`Shoe "${newShoe.shoeName}" submitted successfully!`, 'success');
+    }
+
+    function approveForListing(id) {
+        const item = appState.shoes.find(s => s.id === id);
+        if (item) {
+            item.listingReady = true;
+            item.auditStatus = 'Awaiting Listing';
+            saveToLocalStorage();
+            showToast(`"${item.shoeName}" has been routed to the local store manager!`, 'success');
+        }
+    }
+
+    function deleteProduct(id) {
+        appState.shoes = appState.shoes.filter(s => s.id !== id);
+        saveToLocalStorage();
+        showToast('Product submission deleted.', 'warning');
+    }
+
+    function filterResearchTable() {
+        renderResearchTable();
+    }
+
+
+    /* =========================================================================
+       TAB 2 LOGIC: STORE LISTING & QUALITY AUDIT
+       ========================================================================= */
+    function renderListingTable() {
+        const body = document.getElementById('listing-table-body');
+        body.innerHTML = '';
+        const filterStatus = document.getElementById('filter-audit-status').value;
+
+        let listingQueue = appState.shoes.filter(s => s.listingReady);
+
+        // Apply filters
+        listingQueue = listingQueue.filter(s => {
+            const countryMatch = appState.filterCountry === 'all' || s.country === appState.filterCountry;
+            const storeMatch = appState.filterStore === 'all' || s.storeId === appState.filterStore;
+            const statusMatch = filterStatus === 'all' || s.auditStatus === filterStatus;
+            return countryMatch && storeMatch && statusMatch;
+        });
+
+        if (listingQueue.length === 0) {
+            body.innerHTML = `
+                <tr>
+                    <td colspan="9" class="py-12 text-center text-slate-400 font-medium">
+                        No listings matching your current workspace filters.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        listingQueue.forEach(shoe => {
+            const storeMeta = getStoreDetails(shoe.storeId, shoe.country);
+
+            let statusPill = '';
+            switch (shoe.auditStatus) {
+                case 'Awaiting Listing':
+                    statusPill = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-100">
+                        📦 Needs Store Upload
+                    </span>`;
+                    break;
+                case 'Pending Audit':
+                    statusPill = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-100">
+                        ⚖️ Pending Audit
+                    </span>`;
+                    break;
+                case 'Invalid':
+                    statusPill = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-100 animate-pulse">
+                        ❌ Reverted / Invalid
+                    </span>`;
+                    break;
+                case 'Valid':
+                    statusPill = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                        ✅ Valid / Active
+                    </span>`;
+                    break;
+            }
+
+            let actionHtml = '';
+            if (shoe.auditStatus === 'Awaiting Listing' || shoe.auditStatus === 'Invalid') {
+                actionHtml = `
+                    <button onclick="openListingForm('${shoe.id}')" class="bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shadow-xs transition-all">
+                        ✍️ List Product
+                    </button>
+                `;
+            } else if (shoe.auditStatus === 'Pending Audit') {
+                actionHtml = `
+                    <button onclick="openAuditDecision('${shoe.id}')" class="bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shadow-xs transition-all">
+                        ⚖️ Audit Listing
+                    </button>
+                `;
+            } else if (shoe.auditStatus === 'Valid') {
+                actionHtml = `
+                    <button onclick="openAuditDecision('${shoe.id}')" class="text-slate-500 hover:text-indigo-600 text-[11px] font-semibold px-2 py-1 border border-slate-200 hover:border-indigo-200 rounded-lg bg-white transition-all">
+                        Re-Audit ↺
+                    </button>
+                `;
+            }
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50 transition-all';
+            tr.innerHTML = `
+                <td class="py-4 px-6">
+                    <div class="font-bold text-slate-900">${shoe.shoeName}</div>
+                    <div class="text-[10px] text-slate-400 mt-0.5 font-semibold">Estimated Retail: $${shoe.targetRetail.toFixed(2)} USD</div>
+                </td>
+                <td class="py-4 px-4 font-semibold">
+                    <div class="flex items-center gap-1">
+                        <span class="text-sm">${storeMeta.flag}</span>
+                        <div class="flex flex-col leading-tight">
+                            <span class="font-bold text-slate-800 text-[10px]">${shoe.country} Store</span>
+                            <span class="text-[9px] text-slate-400 font-medium">${storeMeta.name}</span>
+                        </div>
+                    </div>
+                </td>
+                <td class="py-4 px-4 text-xs font-semibold">
+                    ${shoe.storeUrl ? `
+                        <a href="${shoe.storeUrl}" target="_blank" class="text-blue-600 hover:text-blue-800 hover:underline font-bold block truncate max-w-[140px]" title="${shoe.storeUrl}">
+                            ${shoe.storeUrl.replace('https://', '')}
+                        </a>
+                    ` : '<span class="text-slate-400 font-medium italic">Unassigned</span>'}
+                </td>
+                <td class="py-4 px-4 text-xs font-mono font-bold text-slate-700">${shoe.sku || 'N/A'}</td>
+                <td class="py-4 px-4 text-xs font-extrabold text-slate-800">
+                    ${shoe.actualPrice ? storeMeta.currency + shoe.actualPrice.toFixed(2) : 'N/A'}
+                </td>
+                <td class="py-4 px-4 text-xs text-slate-600 font-bold">${shoe.listingAgent || 'N/A'}</td>
+                <td class="py-4 px-4">${statusPill}</td>
+                <td class="py-4 px-4 text-xs max-w-xs text-slate-500 font-semibold break-words">
+                    ${shoe.auditComments ? `
+                        <div class="bg-slate-100 p-2 rounded-lg text-[10px] border border-slate-200 text-slate-600">
+                            ${shoe.auditComments}
+                        </div>
+                    ` : '<span class="text-slate-300 italic">No notes</span>'}
+                </td>
+                <td class="py-4 px-6 text-right whitespace-nowrap">
+                    ${actionHtml}
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+    }
+
+    function filterListingTable() {
+        renderListingTable();
+    }
+
+    function openListingForm(id) {
+        const item = appState.shoes.find(s => s.id === id);
+        if (item) {
+            const storeMeta = getStoreDetails(item.storeId, item.country);
+            document.getElementById('listing-target-id').value = id;
+            document.getElementById('listing-shoe-name').innerText = item.shoeName;
+            
+            // Local currency pricing targets display
+            document.getElementById('listing-country-badge').innerText = `${item.country} ${storeMeta.flag}`;
+            document.getElementById('listing-country-badge').className = `px-2 py-0.5 rounded text-[10px] font-bold ${item.country === 'US' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'}`;
+            document.getElementById('listing-store-badge').innerText = storeMeta.name;
+            
+            document.getElementById('listing-est-margins').innerText = `Target Cost: $${item.targetCost.toFixed(2)} USD | Retail Guide: $${item.targetRetail.toFixed(2)} USD`;
+            document.getElementById('label-selling-price').innerText = `Actual Launch Price (${storeMeta.currencyCode} ${storeMeta.currency}) *`;
+            
+            // Setup helper domain guidelines to reduce typos
+            document.getElementById('listing-domain-guide').innerText = `Your dynamic store domain is: ${storeMeta.domain}/products/`;
+
+            document.getElementById('input-listing-url').value = item.storeUrl || `${storeMeta.domain}/products/`;
+            document.getElementById('input-listing-sku').value = item.sku || `${item.brand.substring(0,3).toUpperCase()}-${Date.now().toString().slice(-4)}`;
+            document.getElementById('input-listing-price').value = item.actualPrice || '';
+            document.getElementById('input-listing-agent').value = item.listingAgent || '';
+
+            toggleListingModal(true);
+        }
+    }
+
+    function toggleListingModal(show) {
+        document.getElementById('modal-list-details').classList.toggle('hidden', !show);
+    }
+
+    function handleListingSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('listing-target-id').value;
+        const item = appState.shoes.find(s => s.id === id);
+        
+        if (item) {
+            item.storeUrl = document.getElementById('input-listing-url').value;
+            item.sku = document.getElementById('input-listing-sku').value;
+            item.actualPrice = parseFloat(document.getElementById('input-listing-price').value);
+            item.listingAgent = document.getElementById('input-listing-agent').value;
+            item.auditStatus = 'Pending Audit'; // Send to auditor check
+            
+            saveToLocalStorage();
+            toggleListingModal(false);
+            showToast(`"${item.shoeName}" listed on site. Sent for Auditor QC check.`, 'success');
+        }
+    }
+
+    function openAuditDecision(id) {
+        const item = appState.shoes.find(s => s.id === id);
+        if (item) {
+            const storeMeta = getStoreDetails(item.storeId, item.country);
+            document.getElementById('audit-target-id').value = id;
+            document.getElementById('audit-shoe-title').innerText = item.shoeName;
+            document.getElementById('audit-shoe-link').href = item.storeUrl;
+            document.getElementById('audit-shoe-sku').innerText = item.sku;
+            document.getElementById('audit-shoe-price').innerText = `${storeMeta.currency} ${item.actualPrice.toFixed(2)} ${storeMeta.currencyCode}`;
+            document.getElementById('audit-shoe-agent').innerText = item.listingAgent;
+            document.getElementById('audit-shoe-store').innerText = `${storeMeta.flag} ${item.country} - ${storeMeta.name}`;
+            document.getElementById('input-audit-comment').value = item.auditComments || '';
+
+            const radios = document.getElementsByName('audit-decision');
+            for (let r of radios) {
+                r.checked = (r.value === item.auditStatus);
+            }
+
+            toggleAuditModal(true);
+        }
+    }
+
+    function toggleAuditModal(show) {
+        document.getElementById('modal-audit-action').classList.toggle('hidden', !show);
+    }
+
+    function handleAuditSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('audit-target-id').value;
+        const item = appState.shoes.find(s => s.id === id);
+
+        if (item) {
+            const decision = document.querySelector('input[name="audit-decision"]:checked').value;
+            const comments = document.getElementById('input-audit-comment').value;
+
+            item.auditStatus = decision;
+            item.auditComments = comments;
+
+            if (decision === 'Valid') {
+                showToast(`QC Audit Passed! Sent to regional Media Buyers.`, 'success');
+            } else {
+                showToast(`QC Failed! Listing returned to store manager.`, 'warning');
+            }
+
+            saveToLocalStorage();
+            toggleAuditModal(false);
+        }
+    }
+
+
+    /* =========================================================================
+       TAB 3 LOGIC: MEDIA BUYER (CAMPAIGNS)
+       ========================================================================= */
+    function renderMediaTable() {
+        const body = document.getElementById('media-table-body');
+        body.innerHTML = '';
+
+        // Marketers can only deploy campaigns for approved valid shoe listings
+        let approvedShoes = appState.shoes.filter(s => s.auditStatus === 'Valid');
+
+        approvedShoes = approvedShoes.filter(s => {
+            const countryMatch = appState.filterCountry === 'all' || s.country === appState.filterCountry;
+            const storeMatch = appState.filterStore === 'all' || s.storeId === appState.filterStore;
+            return countryMatch && storeMatch;
+        });
+
+        if (approvedShoes.length === 0) {
+            body.innerHTML = `
+                <tr>
+                    <td colspan="8" class="py-12 text-center text-slate-400 font-medium">
+                        No approved listings matching filters. Validate items in "Listing & Audit" to enable.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        approvedShoes.forEach(shoe => {
+            const storeMeta = getStoreDetails(shoe.storeId, shoe.country);
+            let adStatus = '';
+            
+            if (shoe.campaignActive) {
+                adStatus = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                    <span class="w-1 h-1 rounded-full bg-emerald-500 animate-ping"></span> Live Ad Delivery
+                </span>`;
+            } else {
+                adStatus = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                    💤 Standby
+                </span>`;
+            }
+
+            const platformsPills = shoe.platforms && shoe.platforms.length > 0 
+                ? shoe.platforms.map(p => `<span class="bg-indigo-50 border border-indigo-150 text-indigo-700 text-[9px] px-1.5 py-0.5 rounded-md font-bold">${p}</span>`).join(' ')
+                : '<span class="text-slate-400 text-xs italic">None</span>';
+
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50 transition-all';
+            tr.innerHTML = `
+                <td class="py-4 px-6 font-medium">
+                    <div class="font-bold text-slate-900">${shoe.shoeName}</div>
+                    <div class="text-[10px] text-slate-500 mt-1 flex items-center gap-1.5">
+                        <span class="bg-slate-100 px-1.5 py-0.5 rounded font-mono font-bold">${shoe.sku}</span>
+                        <a href="${shoe.storeUrl}" target="_blank" class="text-blue-500 hover:underline">Launch Site ↗</a>
+                    </div>
+                </td>
+                <td class="py-4 px-4 font-semibold">
+                    <div class="flex items-center gap-1">
+                        <span class="text-sm">${storeMeta.flag}</span>
+                        <div class="flex flex-col leading-tight">
+                            <span class="font-bold text-slate-800 text-[10px]">${shoe.country} Shop</span>
+                            <span class="text-[9px] text-slate-400 font-medium">${storeMeta.name}</span>
+                        </div>
+                    </div>
+                </td>
+                <td class="py-4 px-4 font-bold text-xs text-slate-700">${shoe.campaignName || 'N/A'}</td>
+                <td class="py-4 px-4">
+                    <div class="flex flex-wrap gap-1">${platformsPills}</div>
+                </td>
+                <td class="py-4 px-4 font-extrabold text-slate-800 text-xs">
+                    ${shoe.dailyBudget ? storeMeta.currency + shoe.dailyBudget + '/day' : 'N/A'}
+                </td>
+                <td class="py-4 px-4 text-xs font-semibold max-w-xs text-slate-500 italic break-words">${shoe.adCopy || 'N/A'}</td>
+                <td class="py-4 px-4">${adStatus}</td>
+                <td class="py-4 px-6 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                        <button onclick="openAdLaunchForm('${shoe.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shadow-xs transition-all">
+                            📣 Config Ads
+                        </button>
+                        ${shoe.campaignActive ? `
+                            <button onclick="toggleCampaignActiveState('${shoe.id}', false)" class="text-amber-600 hover:bg-amber-50 px-2 py-1.5 rounded-lg border border-transparent hover:border-amber-200 text-xs font-semibold">
+                                Pause ⏸
+                            </button>
+                        ` : shoe.campaignName ? `
+                            <button onclick="toggleCampaignActiveState('${shoe.id}', true)" class="text-emerald-600 hover:bg-emerald-50 px-2 py-1.5 rounded-lg border border-transparent hover:border-emerald-200 text-xs font-semibold">
+                                Go Live 🚀
+                            </button>
+                        ` : ''}
+                    </div>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+    }
+
+    function openAdLaunchForm(id) {
+        const item = appState.shoes.find(s => s.id === id);
+        if (item) {
+            const storeMeta = getStoreDetails(item.storeId, item.country);
+            document.getElementById('ad-target-id').value = id;
+            document.getElementById('ad-shoe-name').innerText = item.shoeName;
+            document.getElementById('ad-shoe-store').innerText = `${storeMeta.flag} ${item.country} - ${storeMeta.name}`;
+            
+            document.getElementById('input-ad-campaign').value = item.campaignName || `${item.country}_${item.brand.toUpperCase()}_PROMO`;
+            document.getElementById('input-ad-budget').value = item.dailyBudget || 50;
+            document.getElementById('label-daily-budget').innerText = `Daily Budget (${storeMeta.currencyCode} ${storeMeta.currency}) *`;
+            document.getElementById('input-ad-copy').value = item.adCopy || '';
+
+            const checkboxes = document.querySelectorAll('#ad-platforms-container input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                cb.checked = item.platforms && item.platforms.includes(cb.value);
+            });
+
+            toggleAdModal(true);
+        }
+    }
+
+    function toggleAdModal(show) {
+        document.getElementById('modal-ad-launch').classList.toggle('hidden', !show);
+    }
+
+    function handleAdSubmit(e) {
+        e.preventDefault();
+        const id = document.getElementById('ad-target-id').value;
+        const item = appState.shoes.find(s => s.id === id);
+
+        if (item) {
+            item.campaignName = document.getElementById('input-ad-campaign').value;
+            item.dailyBudget = parseFloat(document.getElementById('input-ad-budget').value);
+            item.adCopy = document.getElementById('input-ad-copy').value;
+
+            const checkedPlatforms = [];
+            const checkboxes = document.querySelectorAll('#ad-platforms-container input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                if (cb.checked) checkedPlatforms.push(cb.value);
+            });
+            item.platforms = checkedPlatforms;
+            item.campaignActive = true; 
+
+            saveToLocalStorage();
+            toggleAdModal(false);
+            showToast(`Campaign ${item.campaignName} is now LIVE for the selected store!`, 'success');
+        }
+    }
+
+    function toggleCampaignActiveState(id, activeState) {
+        const item = appState.shoes.find(s => s.id === id);
+        if (item) {
+            item.campaignActive = activeState;
+            saveToLocalStorage();
+            showToast(`Campaign status updated to ${activeState ? 'ACTIVE' : 'PAUSED'}.`, 'info');
+        }
+    }
+
+    window.onload = function() {
+        initializeApp();
+    }
+</script>
+</body>
+</html>
